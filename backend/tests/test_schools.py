@@ -35,6 +35,8 @@ class SchoolsTestCase(BaseTestCase):
         self.edit_school_url = reverse("edit_school", args=[self.school.id])
         self.delete_school_url = reverse(
             "delete_school", args=[self.school.id])
+        self.other_school = School.objects.create(
+            name="Other School", clerk_org_id="other_org_456")
 
     def test_get_schools_list_successfully(self):
         response = self.client.get(self.schools_url)
@@ -191,3 +193,26 @@ class SchoolsTestCase(BaseTestCase):
         delete_url = reverse("delete_school", args=[non_existent_id])
         response = self.client.delete(delete_url)
         self.error_response_helper(response, 404, "School not found")
+
+    def test_get_other_school_detail_not_found(self):
+        detail_url = reverse("school_detail", args=[self.other_school.id])
+        response = self.client.get(detail_url)
+        self.error_response_helper(response, 404, "School not found")
+
+    def test_edit_other_school_not_found(self):
+        edit_url = reverse("edit_school", args=[self.other_school.id])
+        response = self.client.patch(
+            edit_url,
+            json.dumps({"name": "Hijacked"}),
+            content_type="application/json",
+        )
+        self.error_response_helper(response, 404, "School not found")
+        self.other_school.refresh_from_db()
+        self.assertEqual(self.other_school.name, "Other School")
+
+    def test_delete_other_school_not_found(self):
+        delete_url = reverse("delete_school", args=[self.other_school.id])
+        response = self.client.delete(delete_url)
+        self.error_response_helper(response, 404, "School not found")
+        self.assertTrue(
+            School.objects.filter(id=self.other_school.id).exists())
