@@ -1,7 +1,11 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.urls import reverse
 
+from backend.models import School
 from backend.services.user_sync import EmailConflict, provision_clerk_user
+
+from .test_utils import BaseTestCase
 
 User = get_user_model()
 
@@ -118,3 +122,28 @@ class ProvisionClerkUserTests(TestCase):
             )
 
         self.assertTrue(any("Reattached clerk_user_id" in message for message in cm.output))
+
+
+class SchoolHeaderMiddlewareTests(BaseTestCase):
+
+    def test_missing_header_returns_400(self):
+        del self.client.defaults["HTTP_X_SCHOOL_ID"]
+        response = self.client.get(reverse("students"))
+        self.error_response_helper(response, 400, "Missing X-School-ID header")
+
+    def test_non_numeric_header_returns_400(self):
+        response = self.client.get(reverse("students"), HTTP_X_SCHOOL_ID="abc")
+        self.error_response_helper(response, 400, "Invalid X-School-ID header")
+
+    def test_non_member_returns_403(self):
+        other_school = School.objects.create(
+            name="Other School", clerk_org_id="other_org_456")
+        response = self.client.get(
+            reverse("students"), HTTP_X_SCHOOL_ID=str(other_school.id))
+        self.error_response_helper(
+            response, 403, "You are not a member of this school")
+
+    def test_exempt_path_works_without_header(self):
+        del self.client.defaults["HTTP_X_SCHOOL_ID"]
+        response = self.client.get(reverse("get_user"))
+        self.assertEqual(response.status_code, 200)
