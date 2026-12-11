@@ -1,12 +1,16 @@
 """Tests for check-in functionality."""
 import json
 from datetime import time
+from unittest.mock import patch
 
+from django.core.cache import cache
 from django.urls import reverse
 from django.utils.timezone import now
 
-from ..models import Attendance, ClassModel, ClassOccurrence, Student
-from .test_utils import BaseTestCase
+from ..models import (
+    Attendance, ClassModel, ClassOccurrence, SchoolMembership, Student, User,
+)
+from .test_utils import FAKE_CLERK_PAYLOAD, BaseTestCase
 
 
 class CheckInTestCase(BaseTestCase):
@@ -39,6 +43,7 @@ class CheckInTestCase(BaseTestCase):
 
     def setUp(self):
         super().setUp()
+        cache.clear()  # rate-limit counters live in the cache
         self.check_in_url = reverse("check_in")
 
         self.test_student = Student.objects.create(
@@ -240,3 +245,32 @@ class CheckInTestCase(BaseTestCase):
         response_data = json.loads(response.content)
         self.assertIn("error", response_data)
         self.assertEqual(response_data.get("error"), "Invalid JSON")
+
+    def test_rate_limit_is_per_user(self):
+        request_data = json.dumps({
+            "checkInData": {
+                "studentId": self.test_student.id,
+                "classOccurrencesList": [],
+                "todayDate": self.today,
+            }
+        })
+
+        for _ in range(30):
+            self.client.post(
+                self.check_in_url, request_data, content_type="application/json")
+        response = self.client.post(
+            self.check_in_url, request_data, content_type="application/json")
+        self.error_response_helper(response, 429, "Too many requests")
+
+        # Another kiosk account of the same school is not affected.
+        other_kiosk = User.objects.create(
+            username="kiosk_2", email="kiosk2@example.com",
+            clerk_user_id="clerk_kiosk_2")
+        SchoolMembership.objects.create(
+            user=other_kiosk, school=self.school, role="kiosk")
+        with patch(
+                "backend.middleware.verify_token.verify_clerk_token",
+                return_value={**FAKE_CLERK_PAYLOAD, "sub": "clerk_kiosk_2"}):
+            response = self.client.post(
+                self.check_in_url, request_data, content_type="application/json")
+        self.assertEqual(response.status_code, 200)

@@ -8,7 +8,9 @@ from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 
-from backend.models import ClassModel, ClassOccurrence, Day, School, Schedule
+from backend.models import (
+    Attendance, ClassModel, ClassOccurrence, Day, School, Schedule, Student,
+)
 from backend.tasks import create_class_occurrences
 from backend.utils import is_valid_timezone, school_now, school_today
 from backend.views.schedules import create_next_occurrence_for_schedule
@@ -226,3 +228,19 @@ class TodayEndpointsTimezoneTestCase(BaseTestCase):
         self.assertEqual(response.status_code, 200)
         class_ids = [item["id"] for item in json.loads(response.content)["response"]]
         self.assertIn(self.class_model.id, class_ids)
+
+
+class AttendedStudentsTimezoneTestCase(BaseTestCase):
+    def test_returns_school_local_day_after_utc_midnight(self):
+        student = Student.objects.create(
+            school=self.school, first_name="Late", last_name="Checker")
+        Attendance.objects.create(
+            school=self.school, student_id=student,
+            attendance_date=date(2026, 1, 5))  # school-local "today"
+
+        with patch("backend.utils.django_timezone.now", return_value=BOUNDARY_UTC_INSTANT):
+            response = self.client.get(reverse("attended_students"))
+
+        self.assertEqual(response.status_code, 200)
+        ids = [s["id"] for s in json.loads(response.content)["confirmedAttendance"]]
+        self.assertEqual(ids, [student.id])

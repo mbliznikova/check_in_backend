@@ -53,7 +53,7 @@ class BaseTestCase(TestCase):
         self.membership = SchoolMembership.objects.create(
             user=user, school=self.school, role="owner"
         )
-        self.client.defaults["HTTP_X_SCHOOL_ID"] = self.school.id
+        self.client.defaults["HTTP_X_SCHOOL_ID"] = str(self.school.id)
 
     def positive_response_helper(self, response, expected_status, message):
         """Assert response has expected status code and success message."""

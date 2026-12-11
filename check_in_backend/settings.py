@@ -41,6 +41,9 @@ CLERK_SECRET_KEY = os.environ.get("CLERK_SECRET_KEY")
 if not all([CLERK_JWKS_URL, CLERK_ISSUER, CLERK_AUDIENCE]):
     logging.warning("Clerk environment variables are not fully set; authentication will not work")
 
+# Frontend origin used to build invitation links (frontend route: /invite/<id>).
+INVITE_BASE_URL = os.environ.get("INVITE_BASE_URL", "http://localhost:8081")
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 

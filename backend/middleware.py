@@ -3,11 +3,11 @@ import logging
 import jwt
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
-from django.core.exceptions import PermissionDenied
 from django.utils.functional import SimpleLazyObject
 
 from .models import SchoolMembership
 from .services import verify_token
+from .views.helpers import make_error_json_response
 
 logger = logging.getLogger(__name__)
 
@@ -103,7 +103,10 @@ class ClerkAuthenticationMiddleware:
 
         school_id = request.headers.get("X-School-ID")
         if not school_id:
-            raise PermissionError("Missing X-School-ID header")
+            return make_error_json_response("Missing X-School-ID header", 400)
+
+        if not school_id.isdigit():
+            return make_error_json_response("Invalid X-School-ID header", 400)
 
         try:
             membership = SchoolMembership.objects.select_related("school").get(
@@ -111,7 +114,7 @@ class ClerkAuthenticationMiddleware:
                 school_id=school_id,
             )
         except SchoolMembership.DoesNotExist:
-            raise PermissionDenied("You are not a member of this school")
+            return make_error_json_response("You are not a member of this school", 403)
 
         request.school = membership.school
         request.membership = membership

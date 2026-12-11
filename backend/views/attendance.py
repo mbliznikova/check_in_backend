@@ -14,12 +14,13 @@ from backend.models import Attendance, Student
 from backend.serializers import (
     AttendanceSerializer, CaseSerializer,
 )
+from backend.utils import school_today
 from backend.views.helpers import (
     make_error_json_response, make_success_json_response,
 )
 
 
-@ratelimit(key='ip', rate='30/m', method='POST', block=False)
+@ratelimit(key='user', rate='30/m', method='POST', block=False)
 @csrf_exempt
 @kiosk_or_above
 @require_http_methods(["POST"])
@@ -94,7 +95,7 @@ def check_in(request):
 @kiosk_or_above
 def get_attended_students(request):
     attended_today = Attendance.objects.filter(
-        attendance_date=now().date(),
+        attendance_date=school_today(request.school),
         school=request.school,
     )
     student_occurrence_ids = attended_today.values_list(
@@ -135,7 +136,7 @@ def confirm(request):
         request_body = json.loads(request.body)
 
         confirmation_list = request_body.get("confirmationList", [])
-        confirmation_day = request_body.get("date", now().date())
+        confirmation_day = request_body.get("date", school_today(request.school))
 
         attended_today = Attendance.objects.filter(
             attendance_date=confirmation_day,

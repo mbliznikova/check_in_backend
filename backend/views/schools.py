@@ -16,6 +16,16 @@ from backend.views.helpers import (
 )
 
 
+def get_request_school(request, school_id):
+    """Return the school from the URL only if it is the school this request
+    is scoped to (X-School-ID, membership-checked by the middleware).
+    Otherwise raise School.DoesNotExist, so another tenant's school looks
+    the same as a missing one (404)."""
+    if school_id != request.school.id:
+        raise School.DoesNotExist
+    return School.objects.get(id=school_id)
+
+
 @any_authenticated_user
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
@@ -93,7 +103,7 @@ def schools(request):
 @require_http_methods(["GET"])
 def school_detail(request, school_id):
     try:
-        school = School.objects.get(id=school_id)
+        school = get_request_school(request, school_id)
         serializer = SchoolSerializer(school)
         response = {
             "response": serializer.data
@@ -111,7 +121,7 @@ def school_detail(request, school_id):
 @require_http_methods(["PATCH"])
 def edit_school(request, school_id):
     try:
-        school = School.objects.get(id=school_id)
+        school = get_request_school(request, school_id)
 
         request_body = json.loads(request.body)
         name = request_body.get("name")
@@ -165,7 +175,7 @@ def edit_school(request, school_id):
 @require_http_methods(["DELETE"])
 def delete_school(request, school_id):
     try:
-        school = School.objects.get(id=school_id)
+        school = get_request_school(request, school_id)
         school_id_val = school.id
         school_name = school.name
 
