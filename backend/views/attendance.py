@@ -20,7 +20,7 @@ from backend.views.helpers import (
 )
 
 
-@ratelimit(key='ip', rate='30/m', method='POST', block=False)
+@ratelimit(key='user', rate='30/m', method='POST', block=False)
 @csrf_exempt
 @kiosk_or_above
 @require_http_methods(["POST"])

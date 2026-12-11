@@ -100,7 +100,7 @@ def create_invitation(request):
         logger.exception("create_invitation: unexpected error for user=%s school=%s", request.user.id, getattr(request.school, "id", None))
         return make_error_json_response("An internal error occurred", 500)
 
-@ratelimit(key='ip', rate='5/m', method='POST', block=False)
+@ratelimit(key='user', rate='5/m', method='POST', block=False)
 @any_authenticated_user
 @csrf_exempt
 @require_http_methods(["POST"])
