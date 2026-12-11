@@ -2,6 +2,7 @@ import json
 import logging
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.http import JsonResponse
 from django.utils.timezone import now
 from django.views.decorators.csrf import csrf_exempt
@@ -80,9 +81,8 @@ def create_invitation(request):
         )
         logger.info("create_invitation: created invitation id=%s for email=%s role=%s school=%s", invitation.id, email, role, request.school.id)
 
-        # TODO: make a constant, change address when needed. Now it's for test.
         # TODO: use uuid?
-        invite_link = f"http://localhost:8081/invite/{invitation.id}"
+        invite_link = f"{settings.INVITE_BASE_URL}/invite/{invitation.id}"
 
         serializer = InvitationSerializer(invitation)
         response = InvitationSerializer.dict_to_camel_case({
