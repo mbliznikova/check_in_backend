@@ -4,6 +4,7 @@ from django.urls import reverse
 
 from backend.models import School
 from backend.services.user_sync import EmailConflict, provision_clerk_user
+from backend.urls import urlpatterns
 
 from .test_utils import BaseTestCase
 
@@ -147,3 +148,16 @@ class SchoolHeaderMiddlewareTests(BaseTestCase):
         del self.client.defaults["HTTP_X_SCHOOL_ID"]
         response = self.client.get(reverse("get_user"))
         self.assertEqual(response.status_code, 200)
+
+
+class UnauthenticatedAccessTests(TestCase):
+
+    def test_all_endpoints_except_health_return_401(self):
+        for url in urlpatterns:
+            if url.name == "health":
+                continue
+            with self.subTest(url=url.name):
+                # Dummy ids for routes like students/<int:student_id>/edit/
+                dummy_ids = {name: 1 for name in url.pattern.converters}
+                response = self.client.get(reverse(url.name, kwargs=dummy_ids))
+                self.assertEqual(response.status_code, 401)
