@@ -1,6 +1,7 @@
 import json
 import logging
 
+from django.core.exceptions import ValidationError
 from django.db.models import Sum
 
 logger = logging.getLogger(__name__)
@@ -132,6 +133,8 @@ def edit_price(request, price_id):
 
         except Price.DoesNotExist:
             return make_error_json_response("Price not found", 404)
+        except json.JSONDecodeError:
+            return make_error_json_response("Invalid JSON", 400)
 
 
 @teacher_or_above
@@ -139,8 +142,12 @@ def edit_price(request, price_id):
 @require_http_methods(["GET", "POST"])
 def payments(request):
     if request.method == "GET":
-        payment_month_param = request.GET.get('month', now().month)
-        payment_year_param = request.GET.get('year', now().year)
+        try:
+            payment_month_param = int(request.GET.get('month', now().month))
+            payment_year_param = int(request.GET.get('year', now().year))
+        except ValueError:
+            return make_error_json_response(
+                "Invalid date format for month or year", 400)
         payments = Payment.objects.filter(
             school=request.school,
         ).filter(
@@ -252,6 +259,9 @@ def payments(request):
 
         except json.JSONDecodeError:
             return make_error_json_response("Invalid JSON", 400)
+        except ValidationError:
+            return make_error_json_response(
+                "Student or class does not belong to this school", 400)
 
 
 @teacher_or_above
@@ -285,8 +295,12 @@ def delete_payment(request, payment_id):
 
 @teacher_or_above
 def payment_summary(request):
-    payment_month_param = request.GET.get("month", now().month)
-    payment_year_param = request.GET.get("year", now().year)
+    try:
+        payment_month_param = int(request.GET.get("month", now().month))
+        payment_year_param = int(request.GET.get("year", now().year))
+    except ValueError:
+        return make_error_json_response(
+            "Invalid date format for month or year", 400)
 
     payment_summary = Payment.objects.filter(
         school=request.school,

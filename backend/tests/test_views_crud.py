@@ -180,6 +180,12 @@ class ClassOccurrenceCRUDTestCase(BaseTestCase):
         self.occurrence_detail_url = f"/api/class_occurrences/{
             self.occurrence.id}/"
 
+    def test_get_occurrences_non_numeric_class_id(self):
+        response = self.client.get(
+            reverse("class_occurrences"), {"class_id": "abc"})
+
+        self.error_response_helper(response, 400, "Invalid class_id")
+
     # TODO: Add tests for PUT/PATCH /class_occurrences/<id>/
     # TODO: Add tests for DELETE /class_occurrences/<id>/
     pass
@@ -200,6 +206,12 @@ class ScheduleCRUDTestCase(BaseTestCase):
             school=self.school,
         )
         self.schedule_detail_url = f"/api/schedules/{self.schedule.id}/"
+
+    def test_get_schedules_non_numeric_class_id(self):
+        response = self.client.get(
+            reverse("schedules"), {"class_id": "abc"})
+
+        self.error_response_helper(response, 400, "Invalid class_id")
 
     # TODO: Add tests for DELETE /schedules/<id>/
     pass

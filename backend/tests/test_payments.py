@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from django.urls import reverse
 from django.utils.timezone import now
 
-from ..models import ClassModel, Payment, Student
+from ..models import ClassModel, Payment, School, Student
 from .test_utils import BaseTestCase
 
 
@@ -369,3 +369,38 @@ class PaymentTestCase(BaseTestCase):
             payment_year=another_payment_year
         )
         self.assertEqual(payment_record_for_another_month.count(), 1)
+
+    def test_invalid_payment_student_from_another_school(self):
+        other_school = School.objects.create(
+            name="Other School", clerk_org_id="other_org_456")
+        other_student = Student.objects.create(
+            first_name="Jane", last_name="Other", school=other_school)
+        request_data = {
+            "paymentData": {
+                "studentId": other_student.id,
+                "classId": self.class_one.id,
+                "studentName": "Jane Other",
+                "className": "Foil",
+                "amount": 50.0,
+                "month": 7,
+                "year": 2025,
+            }
+        }
+
+        self.base_negative_validation_invalid_request_fields(
+            request_data, 400,
+            "Student or class does not belong to this school")
+        self.assertFalse(Payment.objects.exists())
+
+    def test_get_payments_text_month(self):
+        response = self.client.get(self.payments_url, {"month": "Jul"})
+
+        self.error_response_helper(
+            response, 400, "Invalid date format for month or year")
+
+    def test_payment_summary_text_year(self):
+        response = self.client.get(
+            reverse("payment_summary"), {"year": "abc"})
+
+        self.error_response_helper(
+            response, 400, "Invalid date format for month or year")

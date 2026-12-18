@@ -201,6 +201,8 @@ def delete_schedule(request, schedule_id):
 def schedules(request):
     if request.method == "GET":
         class_id = request.GET.get("class_id")
+        if class_id and not class_id.isdigit():
+            return make_error_json_response("Invalid class_id", 400)
         if class_id:
             schedules = Schedule.objects.filter(
                 class_model=class_id,

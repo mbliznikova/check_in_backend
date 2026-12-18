@@ -46,6 +46,8 @@ def is_class_slot_taken(school, class_model_id, actual_date,
 def class_occurrences(request):
     if request.method == "GET":
         class_id = request.GET.get("class_id")
+        if class_id and not class_id.isdigit():
+            return make_error_json_response("Invalid class_id", 400)
         if class_id:
             occurrences = ClassOccurrence.objects.filter(
                 class_model=class_id,

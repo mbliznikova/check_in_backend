@@ -66,4 +66,15 @@ class PricesTestCase(BaseTestCase):
         price.refresh_from_db()
         self.assertEqual(price.amount, 0)
 
+    def test_edit_price_invalid_json(self):
+        price = Price.objects.create(
+            class_id=self.class_model, school=self.school, amount=50)
+
+        response = self.client.patch(
+            reverse("edit_price", args=[price.id]),
+            "not valid json",
+            content_type="application/json")
+
+        self.error_response_helper(response, 400, "Invalid JSON")
+
     # TODO: Add tests for price retrieval, delete
