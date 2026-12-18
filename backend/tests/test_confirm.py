@@ -3,9 +3,9 @@ import json
 from datetime import datetime, time
 
 from django.urls import reverse
-from django.utils.timezone import now
 
 from ..models import Attendance, ClassModel, ClassOccurrence, Student
+from ..utils import school_today
 from .test_utils import BaseTestCase
 
 
@@ -26,7 +26,7 @@ class ConfirmTestCase(BaseTestCase):
         self.class_three = ClassModel.objects.create(
             name="Longsword", school=self.school)
 
-        self.today_date = now().date()
+        self.today_date = school_today(self.school)
         self.today = self.today_date.isoformat()
         self.another_date = datetime(2025, 5, 13).date()
 
